@@ -69,7 +69,7 @@ function renderSteps(){
     b.onclick = () => {
       const text = caption + "\n" + link();
       const done = () => { state.opened = i; save(); renderSteps(); prepare(); };
-      const fallback = () => { open("https://wa.me/?text=" + encodeURIComponent(text), "_blank", "noopener"); done(); };
+      const fallback = () => { done(); location.href = "whatsapp://send?text=" + encodeURIComponent(text); };
       if (photo && navigator.canShare && navigator.canShare({files:[photo]})) {
         navigator.clipboard?.writeText(text).catch(() => {});
         navigator.share({files:[photo], text}).then(done).catch(e => { if (e.name !== "AbortError") fallback(); });
