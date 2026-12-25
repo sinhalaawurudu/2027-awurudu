@@ -34,11 +34,16 @@ const link = () => location.origin + location.pathname;
 const thumbs = [], seen = [];
 const pick = a => a[Math.floor(Math.random() * a.length)];
 let photo = null, caption = pick(CAPTIONS), used = [];
-// photos/1.jpg සිට photos/50.jpg දක්වා ඇති ඒවා සොයාගනී
-const photos = Promise.all(Array.from({length:50}, (_,i) => {
-  const url = `photos/${i+1}.jpg`;
-  return fetch(url, {method:"HEAD"}).then(r => r.ok ? url : null).catch(() => null);
-})).then(a => a.filter(Boolean));
+// photos folder එකේ ඇති ඕනෑම නමක photo සොයාගනී (GitHub API)
+const owner = location.hostname.split(".")[0], repo = location.pathname.split("/")[1];
+const photos = fetch(`https://api.github.com/repos/${owner}/${repo}/contents/photos`)
+  .then(r => r.ok ? r.json() : Promise.reject())
+  .then(list => {
+    const found = list.filter(f => /\.(jpe?g|png|webp)$/i.test(f.name)).map(f => "photos/" + encodeURIComponent(f.name));
+    try { localStorage.setItem(KEY + "photos", JSON.stringify(found)); } catch(e){}
+    return found;
+  })
+  .catch(() => { try { return JSON.parse(localStorage.getItem(KEY + "photos")) || []; } catch(e){ return []; } });
 // Button එක එබීමට පෙර ඊළඟ photo එක සූදානම් කරයි
 async function prepare(){
   caption = pick(CAPTIONS);
@@ -49,7 +54,9 @@ async function prepare(){
   try {
     const r = await fetch(url);
     if (!r.ok) return;
-    photo = new File([await r.blob()], "avurudu.jpg", {type:"image/jpeg"});
+    const blob = await r.blob();
+    const ext = blob.type.split("/")[1] || "jpeg";
+    photo = new File([blob], "avurudu." + ext.replace("jpeg","jpg"), {type: blob.type || "image/jpeg"});
     used.push(url);
   } catch(e){}
 }
